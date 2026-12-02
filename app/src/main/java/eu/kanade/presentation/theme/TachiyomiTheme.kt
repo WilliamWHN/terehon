@@ -1,10 +1,17 @@
 package eu.kanade.presentation.theme
 
 import android.content.Context
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material.ripple.RippleAlpha
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RippleConfiguration
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import eu.kanade.domain.ui.model.AppTheme
@@ -65,9 +72,22 @@ private fun BaseTachiyomiTheme(
                 isAmoled = isAmoled,
             )
         },
-        content = content,
-    )
+    ) {
+        CompositionLocalProvider(
+            LocalIndication provides FocusOutlineIndication(ripple(), MaterialTheme.colorScheme.primary),
+            // Components that draw their own ripple only show focus with its state layer, so make it stand out
+            LocalRippleConfiguration provides RippleConfiguration(rippleAlpha = FocusRippleAlpha),
+            content = content,
+        )
+    }
 }
+
+private val FocusRippleAlpha = RippleAlpha(
+    draggedAlpha = 0.16f,
+    focusedAlpha = 0.24f,
+    hoveredAlpha = 0.08f,
+    pressedAlpha = 0.1f,
+)
 
 private fun getThemeColorScheme(
     context: Context,
