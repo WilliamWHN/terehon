@@ -3,6 +3,7 @@ package tachiyomi.presentation.core.components
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.FlowRowScope
@@ -30,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -37,10 +39,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -371,15 +379,33 @@ fun TriStateItem(
 
 @Composable
 fun TextItem(label: String, value: String, onChange: (String) -> Unit) {
-    OutlinedTextField(
+    val inputModeManager = LocalInputModeManager.current
+    val fieldFocusRequester = remember { FocusRequester() }
+    var isEditing by remember { mutableStateOf(false) }
+    // A focused text field opens the software keyboard, so moving through a list of fields with a
+    // keyboard or TV remote would open it on each of them. In that mode focus stops on this box
+    // instead, and clicking it moves focus into the field.
+    Box(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = SettingsItemsPaddings.Horizontal, vertical = 4.dp),
-        label = { Text(text = label) },
-        value = value,
-        onValueChange = onChange,
-        singleLine = true,
-    )
+            .padding(horizontal = SettingsItemsPaddings.Horizontal, vertical = 4.dp)
+            .focusProperties { canFocus = inputModeManager.inputMode == InputMode.Keyboard }
+            .clickable { isEditing = true },
+    ) {
+        OutlinedTextField(
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusRequester(fieldFocusRequester)
+                .focusProperties { canFocus = isEditing || inputModeManager.inputMode == InputMode.Touch }
+                .onFocusChanged { if (!it.isFocused) isEditing = false },
+            label = { Text(text = label) },
+            value = value,
+            onValueChange = onChange,
+            singleLine = true,
+        )
+    }
+    LaunchedEffect(isEditing) {
+        if (isEditing) fieldFocusRequester.requestFocus()
+    }
 }
 
 @Composable

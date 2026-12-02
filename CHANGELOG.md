@@ -60,6 +60,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix moving down from the top bar with a keyboard or TV remote skipping the screen content, such as the browse grid and the entry details ([@WilliamWHN](https://github.com/WilliamWHN))
 - Fix sheets, such as source filters, trapping keyboard and TV remote focus on their background ([@WilliamWHN](https://github.com/WilliamWHN))
 - Fix sheets sliding off the screen when moving focus between their buttons with a keyboard or TV remote ([@WilliamWHN](https://github.com/WilliamWHN))
+- Fix source filter text fields opening the software keyboard as soon as a keyboard or TV remote moves over them ([@WilliamWHN](https://github.com/WilliamWHN))
 
 ## [v0.21.3] - 2026-10-26
 ### Added
