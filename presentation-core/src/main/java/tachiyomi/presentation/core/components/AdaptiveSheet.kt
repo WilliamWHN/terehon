@@ -34,6 +34,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -74,6 +75,7 @@ fun AdaptiveSheet(
         }
         Box(
             modifier = Modifier
+                .focusProperties { canFocus = false }
                 .clickable(
                     interactionSource = null,
                     indication = null,
@@ -87,6 +89,7 @@ fun AdaptiveSheet(
             Surface(
                 modifier = Modifier
                     .requiredWidthIn(max = 460.dp)
+                    .focusProperties { canFocus = false }
                     .clickable(
                         interactionSource = null,
                         indication = null,
@@ -126,6 +129,7 @@ fun AdaptiveSheet(
         }
         Box(
             modifier = Modifier
+                .focusProperties { canFocus = false }
                 .clickable(
                     interactionSource = null,
                     indication = null,
@@ -144,6 +148,7 @@ fun AdaptiveSheet(
             Surface(
                 modifier = Modifier
                     .widthIn(max = 460.dp)
+                    .focusProperties { canFocus = false }
                     .clickable(
                         interactionSource = null,
                         indication = null,
