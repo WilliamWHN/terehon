@@ -146,7 +146,7 @@ class ReaderPreferences(
 
     val dualPageView: Preference<DualPageView> = preferenceStore.getEnum(
         "pref_dual_page_view",
-        DualPageView.NEVER,
+        DualPageView.WIDE,
     )
 
     // endregion
