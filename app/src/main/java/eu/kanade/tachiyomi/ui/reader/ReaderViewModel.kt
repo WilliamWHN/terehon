@@ -486,7 +486,7 @@ class ReaderViewModel(
      * Whether online chapters may load past the pages near the one being read.
      */
     private fun canLoadAhead(): Boolean =
-        !readerPreferences.loadAheadOnlyOverWifi.get() || context.activeNetworkState().isWifi
+        !readerPreferences.loadAheadOnlyOverWifi.get() || context.activeNetworkState().isWifiOrEthernet
 
     /**
      * Called when the viewers decide it's a good time to preload a [chapter] and improve the UX so

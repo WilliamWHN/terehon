@@ -89,7 +89,7 @@ class DownloadWorker(context: Context, workerParams: WorkerParameters) : Corouti
         val state = applicationContext.activeNetworkState()
         return when {
             !state.isOnline -> applicationContext.getString(R.string.download_notifier_no_network)
-            downloadPreferences.downloadOnlyOverWifi.get() && !state.isWifi ->
+            downloadPreferences.downloadOnlyOverWifi.get() && !state.isWifiOrEthernet ->
                 applicationContext.getString(R.string.download_notifier_text_only_wifi)
             else -> null
         }

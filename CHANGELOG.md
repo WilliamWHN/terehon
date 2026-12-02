@@ -65,6 +65,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix source filter text fields opening the software keyboard as soon as a keyboard or TV remote moves over them ([@WilliamWHN](https://github.com/WilliamWHN))
 - Fix the buttons in source and extension rows, such as Latest, Pin and Update, not being reachable with a keyboard or TV remote ([@WilliamWHN](https://github.com/WilliamWHN))
 - Fix moving focus to the top of a list with a keyboard or TV remote pulling down the refresh indicator ([@WilliamWHN](https://github.com/WilliamWHN))
+- Fix the "only over Wi-Fi" settings treating Ethernet as a metered connection, which held back loading pages ahead in the reader and downloads on TV boxes ([@WilliamWHN](https://github.com/WilliamWHN))
 
 ## [v0.21.3] - 2026-10-26
 ### Added

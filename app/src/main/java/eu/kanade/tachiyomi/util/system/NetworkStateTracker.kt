@@ -10,7 +10,8 @@ import kotlinx.coroutines.flow.callbackFlow
 data class NetworkState(
     val isConnected: Boolean,
     val isValidated: Boolean,
-    val isWifi: Boolean,
+    /** An Ethernet connection, as on a TV box, is as unlimited as Wi-Fi for the "only over Wi-Fi" settings. */
+    val isWifiOrEthernet: Boolean,
 ) {
     val isOnline = isConnected && isValidated
 }
@@ -18,9 +19,11 @@ data class NetworkState(
 @Suppress("DEPRECATION")
 fun Context.activeNetworkState(): NetworkState {
     val capabilities = connectivityManager.getNetworkCapabilities(connectivityManager.activeNetwork)
+    val isWifi = wifiManager.isWifiEnabled && capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+    val isEthernet = capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) == true
     return NetworkState(
         isConnected = connectivityManager.activeNetworkInfo?.isConnected ?: false,
         isValidated = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) ?: false,
-        isWifi = wifiManager.isWifiEnabled && capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ?: false,
+        isWifiOrEthernet = isWifi || isEthernet,
     )
 }
