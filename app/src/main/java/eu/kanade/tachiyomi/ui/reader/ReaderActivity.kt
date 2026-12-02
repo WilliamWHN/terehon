@@ -42,8 +42,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -58,6 +61,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.keepScreenOn
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import androidx.core.content.getSystemService
@@ -231,6 +235,10 @@ class ReaderActivity : BaseActivity() {
 
             val focusRequester = remember { FocusRequester() }
             LaunchedEffect(Unit) { focusRequester.requestFocus() }
+            // The arrow keys move focus into the menu, so it comes back to the reader once the menu hides
+            LaunchedEffect(state.menuVisible) { if (!state.menuVisible) focusRequester.requestFocus() }
+            var isReaderFocused by remember { mutableStateOf(false) }
+            val focusManager = LocalFocusManager.current
 
             val keyViewer by viewerFlow.collectAsState()
             // Ends an ease in progress with its viewer, which is gone once replaced
@@ -241,8 +249,21 @@ class ReaderActivity : BaseActivity() {
                 modifier = Modifier
                     .fillMaxSize()
                     .background(backgroundColor)
-                    .onPreviewKeyEvent { onKeyEvent(it, keyEasing, keyScope) }
+                    .onPreviewKeyEvent {
+                        val menuVisible = viewModel.state.value.menuVisible
+                        when {
+                            // Focus is only in the menu after moving it there with the keys, which Back leaves
+                            menuVisible && !isReaderFocused && it.key == Key.Back -> {
+                                if (it.type == KeyEventType.KeyUp) hideMenu()
+                                true
+                            }
+                            !menuVisible || it.key !in MenuKeys -> onKeyEvent(it, keyEasing, keyScope)
+                            isReaderFocused -> onMenuKeyEvent(it, focusManager)
+                            else -> false
+                        }
+                    }
                     .focusRequester(focusRequester)
+                    .onFocusChanged { isReaderFocused = it.isFocused }
                     .focusable()
                     .pointerInput(Unit) {
                         awaitEachGesture {
@@ -587,7 +608,7 @@ class ReaderActivity : BaseActivity() {
             }
             Key.DirectionDown, Key.PageDown -> Action.FORWARD
             Key.DirectionUp, Key.PageUp -> Action.BACKWARD
-            Key.Menu -> Action.MENU
+            Key.Menu, Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> Action.MENU
             Key.N -> {
                 if (isUp) {
                     isAutoScrolling = false
@@ -635,6 +656,18 @@ class ReaderActivity : BaseActivity() {
             }
             action == Action.FORWARD -> viewer.moveForward()
             else -> viewer.moveBackward()
+        }
+        return true
+    }
+
+    /**
+     * Handles a key [event] from the reader itself while the menu is shown: OK hides the menu and the arrow keys move
+     * focus into it. Once focus is in the menu, its keys go to the menu.
+     */
+    private fun onMenuKeyEvent(event: KeyEvent, focusManager: FocusManager): Boolean {
+        when (event.key) {
+            Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> if (event.type == KeyEventType.KeyUp) hideMenu()
+            else -> if (event.type == KeyEventType.KeyDown) focusManager.moveFocus(FocusDirection.Enter)
         }
         return true
     }
@@ -1019,3 +1052,13 @@ private fun viewerColorFilter(grayscale: Boolean, invertedColors: Boolean): Colo
 }
 
 private const val NANOS_PER_SECOND = 1_000_000_000f
+
+private val MenuKeys = setOf(
+    Key.DirectionCenter,
+    Key.Enter,
+    Key.NumPadEnter,
+    Key.DirectionUp,
+    Key.DirectionDown,
+    Key.DirectionLeft,
+    Key.DirectionRight,
+)
