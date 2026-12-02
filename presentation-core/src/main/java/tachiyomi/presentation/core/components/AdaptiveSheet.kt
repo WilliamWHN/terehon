@@ -10,6 +10,8 @@ import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.anchoredDraggable
 import androidx.compose.foundation.gestures.animateTo
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -26,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -39,6 +42,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
@@ -122,6 +127,9 @@ fun AdaptiveSheet(
             positionalThreshold = { _: Float -> with(density) { 56.dp.toPx() } },
             animationSpec = sheetAnimationSpec,
         )
+        // Scrolls that bring a focused item into view are reported as user input too, so without
+        // this, moving focus with a keyboard or TV remote could drag the sheet off the screen.
+        var isTouched by remember { mutableStateOf(false) }
         val internalOnDismissRequest = {
             if (anchoredDraggableState.settledValue == 0) {
                 scope.launch { anchoredDraggableState.animateTo(1) }
@@ -154,11 +162,23 @@ fun AdaptiveSheet(
                         indication = null,
                         onClick = {},
                     )
+                    .pointerInput(Unit) {
+                        awaitEachGesture {
+                            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                            isTouched = true
+                            do {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                            } while (event.changes.any { it.pressed })
+                            isTouched = false
+                        }
+                    }
                     .then(
                         if (enableImplicitDismiss) {
                             Modifier.nestedScroll(
                                 remember(anchoredDraggableState) {
-                                    anchoredDraggableState.preUpPostDownNestedScrollConnection {
+                                    anchoredDraggableState.preUpPostDownNestedScrollConnection(
+                                        isTouched = { isTouched },
+                                    ) {
                                         scope.launch { anchoredDraggableState.settle(sheetAnimationSpec) }
                                     }
                                 },
@@ -210,11 +230,12 @@ fun AdaptiveSheet(
 }
 
 private fun <T> AnchoredDraggableState<T>.preUpPostDownNestedScrollConnection(
+    isTouched: () -> Boolean,
     onFling: (velocity: Float) -> Unit,
 ) = object : NestedScrollConnection {
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
         val delta = available.toFloat()
-        return if (delta < 0 && source == NestedScrollSource.UserInput) {
+        return if (delta < 0 && source == NestedScrollSource.UserInput && isTouched()) {
             dispatchRawDelta(delta).toOffset()
         } else {
             Offset.Zero
@@ -226,7 +247,7 @@ private fun <T> AnchoredDraggableState<T>.preUpPostDownNestedScrollConnection(
         available: Offset,
         source: NestedScrollSource,
     ): Offset {
-        return if (source == NestedScrollSource.UserInput) {
+        return if (source == NestedScrollSource.UserInput && isTouched()) {
             dispatchRawDelta(available.toFloat()).toOffset()
         } else {
             Offset.Zero
