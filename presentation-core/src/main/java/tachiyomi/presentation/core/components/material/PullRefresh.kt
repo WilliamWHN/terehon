@@ -10,6 +10,8 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.unit.dp
 
 /**
@@ -29,12 +31,15 @@ fun PullRefresh(
     content: @Composable () -> Unit,
 ) {
     val state = rememberPullToRefreshState()
+    val inputModeManager = LocalInputModeManager.current
     Box(
         modifier = modifier
             .pullToRefresh(
                 isRefreshing = refreshing,
                 state = state,
-                enabled = enabled,
+                // Scrolling a focused item into view at the top of the list is reported as a pull too,
+                // so moving focus with a keyboard or TV remote would refresh the list.
+                enabled = enabled && inputModeManager.inputMode == InputMode.Touch,
                 onRefresh = onRefresh,
             ),
     ) {
