@@ -8,6 +8,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.Display
 import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.Toast
@@ -481,6 +482,38 @@ class ReaderActivity : BaseActivity() {
         if (hasFocus) {
             setMenuVisibility(viewModel.state.value.menuVisible)
         }
+    }
+
+    override fun onWindowAttributesChanged(params: WindowManager.LayoutParams) {
+        keepDisplayResolution(params)
+        super.onWindowAttributesChanged(params)
+    }
+
+    /**
+     * The high quality renderer asks for the display mode with the highest refresh rate, which may
+     * have a lower resolution than the current one. On some TVs, 720x480 at 60 Hz comes first, so the
+     * whole screen drops to 480p. Ask for the fastest mode at the current resolution instead.
+     */
+    private fun keepDisplayResolution(params: WindowManager.LayoutParams) {
+        val modeId = params.preferredDisplayModeId
+        if (modeId == 0) return
+        val display = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            display
+        } else {
+            @Suppress("DEPRECATION")
+            windowManager.defaultDisplay
+        } ?: return
+        val current = display.mode
+        val modes = display.supportedModes
+        val requested = modes.firstOrNull { it.modeId == modeId } ?: return
+        fun Display.Mode.hasCurrentResolution() =
+            physicalWidth == current.physicalWidth && physicalHeight == current.physicalHeight
+        if (requested.hasCurrentResolution()) return
+        params.preferredDisplayModeId = modes
+            .filter { it.hasCurrentResolution() }
+            .maxByOrNull { it.refreshRate }
+            ?.modeId
+            ?: 0
     }
 
     override fun onProvideAssistContent(outContent: AssistContent) {
