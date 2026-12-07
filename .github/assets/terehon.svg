@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180" role="img" aria-label="Terehon">
+  <rect width="320" height="180" rx="16" fill="#1B1D33"/>
+  <g transform="translate(97.6 43.2) scale(2.4)" fill="#F2C14E">
+    <path fill-rule="evenodd" d="M5,0h42a5,5 0,0 1,5 5v24a5,5 0,0 1,-5 5h-42a5,5 0,0 1,-5 -5v-24a5,5 0,0 1,5 -5zM9,9c6,-1.5 11,-0.5 16,2.5v15c-5,-3 -10,-4 -16,-2.5zM43,9c-6,-1.5 -11,-0.5 -16,2.5v15c5,-3 10,-4 16,-2.5z"/>
+    <path d="M18,36h16v3h-16z"/>
+  </g>
+</svg>
